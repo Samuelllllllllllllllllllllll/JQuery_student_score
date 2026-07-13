@@ -1,0 +1,194 @@
+<!doctype html>
+<html>
+  <head>
+    <title>JQuery Assignment 1</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="data.js"></script>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid black;
+        border-radius: 4px; /* works here */
+        overflow: hidden;
+        width: 60%;
+      }
+
+      table tr th,
+      table tr td {
+        border: 1px solid black;
+        padding: 5px 4px;
+      }
+      table tr th,
+      table tr td {
+        border: 1px solid black;
+        padding: 5px 4px;
+      }
+      td.editable {
+        cursor: pointer;
+      }
+      
+      td.editable:hover {
+        background-color: #f2f2f2;
+      }
+
+      td.editable input {
+        width: 100%;
+        box-sizing: border-box;
+        border: none;
+        background-color: transparent;
+      }
+      
+    </style>
+  </head>
+  <body>
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 5%">ID</th>
+            <th style="width: 30%">Name</th>
+            <th>Midterm</th>
+            <th>Final</th>
+            <th>Total</th>
+            <th>Grade</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+    <script>
+      const MIN_SCORE = 0;
+      const MAX_SCORE = 50;
+
+      function calculateTotal(student) {
+        return student.midterm + student.final;
+      }
+
+      function calculateGrade(total) {
+        if (total >= 80) return "A";
+        if (total >= 70) return "B";
+        if (total >= 60) return "C";
+        if (total >= 50) return "D";
+        return "F";
+      }
+
+      function buildRow(student) {
+        const total = calculateTotal(student);
+        const grade = calculateGrade(total);
+
+        const row = $("<tr>").attr("data-id", student.id);
+        row.append($("<td>").text(student.id));
+        row.append($("<td>").text(student.name));
+        row.append(
+          $("<td>")
+            .addClass("editable")
+            .text(student.midterm)
+            .attr("data-field", "midterm")
+        );
+        row.append(
+          $("<td>")
+            .addClass("editable")
+            .text(student.final)
+            .attr("data-field", "final")
+        );
+        row.append($("<td>").addClass("total-cell").text(total));
+        row.append($("<td>").addClass("grade-cell").text(grade)); 
+        return row;
+      }
+
+      function renderTable() {
+        const $tbody = $("#table-body");
+        $tbody.empty();
+        students.forEach(function (student) {
+          $tbody.append(buildRow(student));
+          });
+      }
+
+      function refreshRow($row,student) {
+        const total = calculateTotal(student);
+        const grade = calculateGrade(total);
+        $row.find(".total-cell").text(total);
+        $row.find(".grade-cell").text(grade);
+      }
+
+      $(document).ready(function () {
+        renderTable();
+
+        $("#table-body").on("click", "td.editable", function () {
+          const $cell = $(this);
+          
+          if ($cell.find("input").length > 0) {
+            return;
+          }
+
+          const currentValue = $cell.text().trim();
+          const $input = $("<input>")
+            .attr("type", "number")
+            .attr("min", MIN_SCORE)
+            .attr("max", MAX_SCORE)
+            .val(currentValue);
+
+          $cell.data("original-value", currentValue);
+          $cell.empty().append($input);
+          $input.trigger("focus").trigger("select");
+        });
+
+
+        $("#table-body").on("keydown", "td.editable input", function (e) {
+          const $input = $(this);
+          const $cell = $input.parent();
+          const $row = $cell.closest("tr");
+          const id = $row.attr("data-id");
+          const student = students.find((s) => s.id === id);
+          const field = $cell.attr("data-field");
+
+          if (e.key === "Enter") {
+            const newValue = parseFloat($input.val());
+            const isValid = !isNaN(newValue) && newValue >= MIN_SCORE && newValue <= MAX_SCORE;
+          
+            if (isValid) {
+              student[field] = newValue;
+              $cell.text(newValue);
+              refreshRow($row, student);
+            } else {
+              alert(`Please enter a valid score between ${MIN_SCORE} and ${MAX_SCORE}.`);
+              $cell.text($cell.data("original-value"));
+            } 
+          
+          } else if (e.key === "Escape") {
+            $cell.text($cell.data("original-value"));
+          }
+        });
+
+      $("#table-body").on("blur", "td.editable input", function () {
+        const $input = $(this);
+        const $cell = $input.parent();
+
+        if ($cell.find(input).length > 0) {
+          const $row = $cell.closest("tr");
+          const id = $row.attr("data-id");
+          const field = $cell.attr("data-field");
+          const student = students.find(s => s.id === id);
+
+          const newValue = parseFloat($input.val());
+          const isValid = !isNaN(newValue) && newValue >= MIN_SCORE && newValue <= MAX_SCORE;
+
+          if (isValid) {
+            student[field] = newValue;
+            refreshRow(student);
+          } else {
+            alert(`Please enter a valid score between ${MIN_SCORE} and ${MAX_SCORE}.`);
+            $cell.text($cell.data("original-value"));
+          }
+        }
+        
+      });
+    });
+    </script>
+  </body>
+</html>
